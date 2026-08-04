@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SalesPro Enterprise{% endblock %}</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  {% block extra_css %}{% endblock %}
+  
+  <script>
+    // Initialize theme
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  </script>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">S</div>
+        <span>SalesPro</span>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <div class="nav-label">Genel</div>
+        <a href="{{ url_for('reports.dashboard') }}" class="nav-link {% if request.endpoint == 'reports.dashboard' %}active{% endif %}">
+          <span>📊</span> Kontrol Paneli
+        </a>
+        <a href="{{ url_for('reports.new_report') }}" class="nav-link {% if request.endpoint == 'reports.new_report' %}active{% endif %}">
+          <span>📝</span> Yeni Rapor
+        </a>
+        <a href="{{ url_for('reports.list_reports') }}" class="nav-link {% if request.endpoint == 'reports.list_reports' %}active{% endif %}">
+          <span>📁</span> Raporlarım
+        </a>
+        <a href="{{ url_for('admin.user_settings') }}" class="nav-link {% if request.endpoint == 'admin.user_settings' %}active{% endif %}">
+          <span>⚙️</span> Kullanıcı Ayarları
+        </a>
+
+        {% if current_user.is_authenticated and current_user.is_admin() %}
+        <div class="nav-label">Sistem Yönetimi</div>
+        <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+          <span>⚙️</span> Yönetim Özeti
+        </a>
+        <a href="{{ url_for('admin.control_panel') }}" class="nav-link {% if request.endpoint == 'admin.control_panel' %}active{% endif %}">
+          <span>📊</span> Kontrol Paneli
+        </a>
+        <a href="{{ url_for('admin.all_reports') }}" class="nav-link {% if request.endpoint == 'admin.all_reports' %}active{% endif %}">
+          <span>🏢</span> Tüm Raporlar
+        </a>
+        <a href="{{ url_for('admin.users') }}" class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}">
+          <span>👥</span> Kullanıcılar
+        </a>
+        <a href="{{ url_for('admin.templates') }}" class="nav-link {% if request.endpoint == 'admin.templates' %}active{% endif %}">
+          <span>🗂️</span> Rapor Şablonları
+        </a>
+        <a href="{{ url_for('admin.recipients') }}" class="nav-link {% if request.endpoint == 'admin.recipients' %}active{% endif %}">
+          <span>📧</span> Bildirim Alıcıları
+        </a>
+        <a href="{{ url_for('admin.email_settings') }}" class="nav-link {% if request.endpoint == 'admin.email_settings' %}active{% endif %}">
+          <span>🔧</span> E-posta Sunucusu
+        </a>
+        <a href="{{ url_for('admin.audit_logs') }}" class="nav-link {% if request.endpoint == 'admin.audit_logs' %}active{% endif %}">
+          <span>🛡️</span> Denetim Günlükleri
+        </a>
+        {% endif %}
+      </nav>
+      
+      {% if current_user.is_authenticated %}
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ current_user.username[0].upper() }}</div>
+        <div style="flex:1;overflow:hidden">
+          <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ current_user.username }}</div>
+          <div style="color:var(--text-muted);font-size:11px">{{ current_user.role }}</div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" style="color:var(--text-muted);text-decoration:none" title="Çıkış Yap">🚪</a>
+      </div>
+      {% endif %}
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:16px">
+          <button class="icon-btn" id="mobileMenuBtn" style="display:none">☰</button>
+          
+          <div class="topbar-search" onclick="openSearch()">
+            <span>🔍</span>
+            <input type="text" placeholder="Ara (Ctrl+K)..." readonly>
+          </div>
+        </div>
+        
+        <div class="topbar-actions">
+          <button class="icon-btn" onclick="toggleTheme()" title="Temayı Değiştir" id="themeToggleBtn">
+            🌙
+          </button>
+          
+          {% if current_user.is_authenticated %}
+          <div style="position:relative">
+            <button class="icon-btn" onclick="toggleNotifications()" id="notifBtn">
+              🔔
+              <span class="badge-dot" id="notifBadge" style="display:none"></span>
+            </button>
+            
+            <div class="notif-panel" id="notifPanel">
+              <div class="notif-header">
+                <strong style="font-size:14px">Bildirimler</strong>
+                <button class="btn btn-sm btn-secondary" onclick="markAllRead()" style="font-size:11px">Tümünü Okundu İşaretle</button>
+              </div>
+              <div class="notif-list" id="notifList">
+                <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px">Yükleniyor...</div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="toast {{ category }}" style="position:static;margin-bottom:20px;animation:none">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Global Search Modal -->
+  <div class="search-modal" id="searchModal">
+    <div class="search-dialog" onclick="event.stopPropagation()">
+      <div class="search-input-wrap">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Rapor, şablon veya kullanıcı ara..." autocomplete="off">
+        <button class="btn btn-sm btn-secondary" onclick="closeSearch()">ESC</button>
+      </div>
+      <div class="search-results" id="searchResults">
+        <!-- Results injected here -->
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // Theme Toggle
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      document.getElementById('themeToggleBtn').textContent = next === 'light' ? '🌙' : '☀️';
+      
+      // Update Chart.js defaults if charts exist
+      if(window.Chart) {
+        Chart.defaults.color = next === 'light' ? '#64748b' : '#cbd5e1';
+        Chart.defaults.borderColor = next === 'light' ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)';
+        for(let id in Chart.instances) { Chart.instances[id].update(); }
+      }
+    }
+    
+    // Init theme button
+    document.addEventListener('DOMContentLoaded', () => {
+      const theme = document.documentElement.getAttribute('data-theme');
+      document.getElementById('themeToggleBtn').textContent = theme === 'light' ? '🌙' : '☀️';
+      if(window.Chart) {
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = theme === 'light' ? '#64748b' : '#cbd5e1';
+        Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)';
+      }
+    });
+
+    // Toasts
+    function showToast(message, type = 'info') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.innerHTML = message;
+      document.getElementById('toastContainer').appendChild(t);
+      setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transform = 'translateX(20px)';
+        setTimeout(() => t.remove(), 300);
+      }, 4000);
+    }
+
+    // Global Search
+    function openSearch() {
+      document.getElementById('searchModal').classList.add('active');
+      document.getElementById('searchInput').focus();
+    }
+    function closeSearch() {
+      document.getElementById('searchModal').classList.remove('active');
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchResults').innerHTML = '';
+    }
+    document.getElementById('searchModal').addEventListener('click', closeSearch);
+    
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault(); openSearch();
+      }
+      if (e.key === 'Escape') { closeSearch(); }
+    });
+
+    let searchTimeout;
+    document.getElementById('searchInput')?.addEventListener('input', e => {
+      clearTimeout(searchTimeout);
+      const q = e.target.value.trim();
+      const resContainer = document.getElementById('searchResults');
+      if (q.length < 2) { resContainer.innerHTML = ''; return; }
+      
+      searchTimeout = setTimeout(() => {
+        fetch(`/api/search?q=${encodeURIComponent(q)}`)
+          .then(r => r.json())
+          .then(data => {
+            if (!data.results.length) {
+              resContainer.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted)">Sonuç bulunamadı</div>';
+              return;
+            }
+            resContainer.innerHTML = data.results.map(item => `
+              <a href="${item.url}" class="search-item" onclick="closeSearch()">
+                <div class="search-item-icon">${item.icon}</div>
+                <div>
+                  <div style="font-weight:600;font-size:14px">${item.title}</div>
+                  <div style="font-size:12px;color:var(--text-muted)">${item.subtitle}</div>
+                </div>
+              </a>
+            `).join('');
+          });
+      }, 300);
+    });
+
+    // Mobile Menu
+    if (window.innerWidth <= 768) {
+      document.getElementById('mobileMenuBtn').style.display = 'block';
+    }
+    document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+  </script>
+
+  {% if current_user.is_authenticated %}
+  <script>
+    function loadNotifications() {
+      fetch('/api/notifications?per_page=10')
+        .then(r => r.json())
+        .then(data => {
+          if(data.unread_count > 0) {
+            document.getElementById('notifBadge').style.display = 'block';
+          } else {
+            document.getElementById('notifBadge').style.display = 'none';
+          }
+          
+          const list = document.getElementById('notifList');
+          if(!data.notifications.length) {
+            list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px">Yeni bildirim yok</div>';
+            return;
+          }
+          
+          list.innerHTML = data.notifications.map(n => {
+            const url = n.action_url || '#';
+            const unread = !n.is_read ? 'unread' : '';
+            const date = new Date(n.created_at).toLocaleString('tr-TR');
+            return '<a href="' + url + '" class="notif-item ' + unread + '" onclick="markRead(' + n.id + ', event, \'' + url + '\')">'
+              + '<div class="notif-icon">' + n.icon + '</div>'
+              + '<div>'
+              + '<div style="font-weight:600;font-size:13px;margin-bottom:2px">' + n.title + '</div>'
+              + '<div style="font-size:12px;color:var(--text-muted)">' + n.message + '</div>'
+              + '<div style="font-size:11px;color:var(--text-muted);margin-top:6px">' + date + '</div>'
+              + '</div></a>';
+          }).join('');
+        });
+    }
+
+    function toggleNotifications() {
+      var panel = document.getElementById('notifPanel');
+      panel.classList.toggle('active');
+      if (panel.classList.contains('active')) {
+        loadNotifications();
+      }
+    }
+
+    document.addEventListener('click', function(e) {
+      var panel = document.getElementById('notifPanel');
+      var btn = document.getElementById('notifBtn');
+      if (panel && !panel.contains(e.target) && !btn.contains(e.target)) {
+        panel.classList.remove('active');
+      }
+    });
+
+    function markRead(id, e, url) {
+      if(!url || url === 'null' || url === '#') e.preventDefault();
+      fetch('/api/notifications/' + id + '/read', {method:'POST'})
+        .then(function() { loadNotifications(); });
+    }
+
+    function markAllRead() {
+      fetch('/api/notifications/read-all', {method:'POST'})
+        .then(function() { loadNotifications(); });
+    }
+    
+    setInterval(function() {
+      fetch('/api/notifications/unread-count')
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          document.getElementById('notifBadge').style.display = d.count > 0 ? 'block' : 'none';
+        });
+    }, 60000);
+    
+    loadNotifications();
+  </script>
+  {% endif %}
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environments (Önemli: venv klasörü repoya girmemeli)
+venv/
+.venv/
+env/
+ENV/
+
+# Flask Instance & Databases
+instance/
+*.db
+*.sqlite
+*.sqlite3
+consultation.db
+
+# Sensitive Session Cookies & Temp Files
+cookies.txt
+*.tmp
+*.log
+
+# Environment Variables & Local Secrets
+.env
+.env.*
+!.env.example
+
+# Node / Web Build (Varsa)
+node_modules/
+dist/
+build/
+
+# Editor & OS Files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

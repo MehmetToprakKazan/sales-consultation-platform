@@ -1,0 +1,4 @@
+Python web projesi.
+Çalıştırmak için cmd'de sırasıyla şu komutları çalıştırın:
+pip install -r requirements.txt
+python app.py
