@@ -80,7 +80,7 @@ ADMIN_EMAIL=admin@example.com
 
 ### 1. Depoyu Klonlayın
 ```bash
-git clone https://github.com/KULLANICI_ADINIZ/sales-consultation-platform.git
+git clone https://github.com/MehmetToprakKazan/sales-consultation-platform.git
 cd sales-consultation-platform
 ```
 
